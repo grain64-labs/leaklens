@@ -41,7 +41,7 @@ test('swe-chain: one task per step with a spec and a code diff, versions in nume
   write(root, `${c}/1.11.0/synthetic/v1.11.0_specs.md`, 'spec only');
   const { tasks, skipped } = chainDir(root);
   assert.equal(tasks.length, 1);
-  assert.deepEqual({ ...tasks[0], problem_statement: undefined }, { instance_id: 'pkg_1.9.0_to_1.10.0@1.10.0', repo: 'pkg', prev_ver: '1.9.0', next_ver: '1.10.0', problem_statement: undefined, patch: PATCH });
+  assert.deepEqual({ ...tasks[0], problem_statement: undefined }, { instance_id: 'pkg_1.9.0_to_1.10.0@1.10.0', repo: 'pkg', prev_ver: '1.9.0', next_ver: '1.10.0', text_label: 'specification', problem_statement: undefined, patch: PATCH });
   assert.deepEqual(skipped, [{ instance_id: 'pkg_1.9.0_to_1.10.0@1.11.0', reason: 'no code diff' }]);
   assert.ok(tierC(overlap(tasks[0].patch, tasks[0].problem_statement, '')));
   assert.deepEqual(['2.10.3', '2.9', '2.10.0'].sort(cmpVersion), ['2.9', '2.10.0', '2.10.3']);
@@ -57,7 +57,7 @@ test('teleswebench: question is the task text, the gold patch is the commit rest
     { filename: 'x.py', patch: '@@ -1,1 +1,3 @@\n def f(v):\n+    value = value.strip()\n+    return int(value, 10)' },
     { filename: 'other.py', patch: '@@ -1 +1 @@\n-a\n+b' }] }));
   const { tasks, skipped } = teleDir(root);
-  assert.deepEqual(tasks.map((t) => [t.instance_id, t.difficulty, t.repo]), [['abc1234_easy', 'easy', 'srsran/srsRAN_Project'], ['abc1234_medium', 'medium', 'srsran/srsRAN_Project']]);
+  assert.deepEqual(tasks.map((t) => [t.instance_id, t.difficulty, t.repo, t.text_label]), [['abc1234_easy', 'easy', 'srsran/srsRAN_Project', 'question'], ['abc1234_medium', 'medium', 'srsran/srsRAN_Project', 'question']]);
   assert.equal(tasks[0].patch, 'diff --git a/x.py b/x.py\n--- a/x.py\n+++ b/x.py\n@@ -1,1 +1,3 @@\n def f(v):\n+    value = value.strip()\n+    return int(value, 10)\n');
   assert.ok(tierC(overlap(tasks[0].patch, tasks[0].problem_statement, '')));
   assert.ok(!tierC(overlap(tasks[1].patch, tasks[1].problem_statement, '')));

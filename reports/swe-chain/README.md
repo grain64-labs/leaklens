@@ -19,7 +19,7 @@ node scripts/convert-swe-chain.mjs work/SWE-Chain > work/swe-chain.jsonl
 node bin/leaklens.mjs check work/swe-chain.jsonl --out reports/swe-chain
 ```
 
-`results.jsonl` and `summary.md` come out byte for byte the same. Engine: Leaklens release v15 (package 0.1.0), methodology m1.1. Run on 29 Nov 2026.
+`results.jsonl` and `summary.md` come out byte for byte the same. Engine: Leaklens release v17 (package 0.1.0), methodology m1.1. Run on 29 Nov 2026.
 
 ## What was checked, and what was not
 

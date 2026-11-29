@@ -61,6 +61,10 @@ export function readTasks(file, { strict = false, reversePatch = false } = {}) {
       hints: typeof o.hints_text === 'string' ? o.hints_text : '',
       patch,
       ...(reversePatch ? { reversed: true } : {}),
+      // BEN-882: what the task text is called when it is not an issue (TeleSWEBench 'question', SWE-Chain 'specification'),
+      // and the dataset's own difficulty tier; both optional, both kept in the result row.
+      ...(textLabel(o.text_label) ? { text_label: textLabel(o.text_label) } : {}),
+      ...(difficulty(o.difficulty) ? { difficulty: difficulty(o.difficulty) } : {}),
     });
   }
   if (rejected.length && (strict || !tasks.length)) {
@@ -69,6 +73,20 @@ export function readTasks(file, { strict = false, reversePatch = false } = {}) {
   }
   if (!tasks.length) throw new InputError(`${file}: no tasks found`);
   return { tasks, rejected };
+}
+
+// A short lowercase noun phrase (letters, digits, spaces, hyphens), or nothing: it is printed inside a sentence.
+export function textLabel(v) {
+  if (typeof v !== 'string') return null;
+  const s = v.trim().toLowerCase();
+  return /^[a-z0-9][a-z0-9 -]{0,39}$/.test(s) ? s : null;
+}
+
+// The dataset's difficulty tier, lowercased with whitespace collapsed so "Hard" and "hard" are one tier (BEN-885), or nothing.
+export function difficulty(v) {
+  if (typeof v !== 'string') return null;
+  const s = v.replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 40).trim();
+  return s || null;
 }
 
 export const rejectedLine = (r) => `${r.where}${r.instance_id ? ` (${r.instance_id})` : ''}: ${r.reason}`;

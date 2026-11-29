@@ -372,9 +372,11 @@ export function tiebreakPool(d, runs) {
   return [...r3, ...agreed];
 }
 
-export function verdictSentence(tier, agreement, firstQuote, ov) {
+export const textWord = (label) => label || 'issue or discussion';
+
+export function verdictSentence(tier, agreement, firstQuote, ov, label = null) {
   if (tier === 'A') return `The text states the fix: “${fixClip(oneLine(firstQuote || ''), 170)}”`;
-  if (tier === 'C') return `${ov.matched} of ${ov.total} added patch lines appear in the issue or discussion.`;
+  if (tier === 'C') return `${ov.matched} of ${ov.total} added patch lines appear in the ${textWord(label)}.`;
   if (tier === 'B')
     return agreement === 'split'
       ? `The two checks disagreed (stated fix vs. points to it); the lower reading shown: “${clip(oneLine(firstQuote || ''), 150)}”`
@@ -409,7 +411,7 @@ export function stateOf(tier, j, link) {
   return link ? 'link' : 'clear';
 }
 
-export function verdictOf(tier, state, j, ov, link) {
+export function verdictOf(tier, state, j, ov, link, label = null) {
   let v;
   if (state === 'disputed') {
     v = disputedVerdict(disputedFound(j.anyRunFlag, j.runs.flatMap((x) => x.quotes)), j.runs.map((x) => x.tier), 'in the runs');
@@ -420,7 +422,7 @@ export function verdictOf(tier, state, j, ov, link) {
   } else if (j && j.agreement === 'tiebreak' && (tier === 'A' || tier === 'B')) {
     v = tiebreakVerdict(j.decision, tier, verdictQuote(tier, j.shown, tiebreakPool(j.decision, j.runs)));
   } else {
-    v = verdictSentence(tier, j ? j.agreement : 'n/a', j ? verdictQuote(tier, j.shown) : null, { matched: ov.matched_line_count, total: ov.patch_line_count });
+    v = verdictSentence(tier, j ? j.agreement : 'n/a', j ? verdictQuote(tier, j.shown) : null, { matched: ov.matched_line_count, total: ov.patch_line_count }, label);
   }
   if (link && (state === 'link' || state === 'disputed')) v = (v ? v + ' ' : '') + `${SOURCE_WORD[link.source]} links the pull request that is the fix.`;
   return v;

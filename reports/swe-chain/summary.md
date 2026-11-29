@@ -2,7 +2,7 @@
 
 Methodology m1.1 · 154 tasks · deterministic rules only, no network and no model (add `--judge` for Tier A/B)
 
-**0 of 154 tasks (0%): gold-patch lines in the issue or discussion (Tier C). Tier A/B not read.**
+**0 of 154 tasks (0%): gold-patch lines in the specification (Tier C). Tier A/B not read.**
 
 0 here is not "clean". Without `--judge` this run finds the patch-line kind only; on SWE-bench Verified that was 18 of the 149 published flags. Add `--judge` (your API key or a local endpoint) for the quoted-sentence kind (Tier A/B):
 
@@ -13,7 +13,7 @@ node bin/leaklens.mjs check work/swe-chain.jsonl --out reports/swe-chain --judge
 
 | Signal | Tasks |
 |---|---|
-| Tier C: gold-patch lines appear in the issue or discussion | 0 |
+| Tier C: gold-patch lines appear in the specification | 0 |
 | Links the fix PR | 0 |
 | Fix commit date | not checked (pass `--repos <dir>` with local clones) |
 

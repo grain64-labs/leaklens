@@ -26,12 +26,21 @@ export function publishedLine(rows, flags) {
   return `Leaklens public table for ${which}: ${best.flagged} flagged (Tier A where both checks agreed, or Tier C), methodology ${best.b.methodologyVersion}, as of ${best.b.asOf}: ${flags.source || 'https://leaklens.grain64.com'}/benchmarks/${best.slug}`;
 }
 
+// BEN-882: rows with a dataset difficulty list hardest first (hard, medium, easy, then any other), input order within a tier,
+// so a benchmark whose easy tier hands over the edit by design does not bury the flags that matter.
+const RANK = { hard: 0, medium: 1, easy: 2 };
+const rank = (r) => RANK[String(r.difficulty || '').toLowerCase()] ?? 3;
+export const byDifficulty = (rows) => rows.map((r, i) => [r, i]).sort((a, b) => (rank(a[0]) - rank(b[0])) || a[1] - b[1]).map((x) => x[0]);
+
 export function summary(rows, { input, rerun = null, judged, model, repos, flags, procedure = judged ? 'm1.1' : 'rules', rejected = [], construction = null, reversed = false, ci = null }) {
   const n = rows.length;
   const count = (f) => rows.filter(f).length;
   const tiers = { A: count((r) => r.tier === 'A'), B: count((r) => r.tier === 'B'), C: count((r) => r.tier === 'C') };
   const flagged = count((r) => r.state === 'flag');
   const pct = (k) => (n ? ` (${Math.round((100 * k) / n)}%)` : '');
+  const labels = [...new Set(rows.map((r) => r.text_label || ''))];
+  const where = labels.length === 1 && labels[0] ? labels[0] : 'issue or discussion';
+  const graded = rows.some((r) => r.difficulty);
   const L = [];
   L.push(`# Leaklens check: ${input}`);
   L.push('');
@@ -48,7 +57,7 @@ export function summary(rows, { input, rerun = null, judged, model, repos, flags
   }
   L.push(judged
     ? `**${flagged} of ${n} tasks flagged${pct(flagged)}: Tier A or B read by \`${model}\`, or Tier C by rule.**`
-    : `**${tiers.C} of ${n} tasks${pct(tiers.C)}: gold-patch lines in the issue or discussion (Tier C). Tier A/B not read.**`);
+    : `**${tiers.C} of ${n} tasks${pct(tiers.C)}: gold-patch lines in the ${where} (Tier C). Tier A/B not read.**`);
   L.push('');
   // BEN-848: a rules-only 0 is the weak half of the method, so it says so and gives the command that reads the rest.
   if (!judged && tiers.C === 0 && n) {
@@ -73,7 +82,7 @@ export function summary(rows, { input, rerun = null, judged, model, repos, flags
     L.push(`| Tier A: the text states the fix | ${tiers.A} |`);
     L.push(`| Tier B: the text points to the exact place | ${tiers.B} |`);
   }
-  L.push(`| Tier C: gold-patch lines appear in the issue or discussion | ${tiers.C} |`);
+  L.push(`| Tier C: gold-patch lines appear in the ${where} | ${tiers.C} |`);
   L.push(`| Links the fix PR | ${count((r) => r.fix_pr_link)} |`);
   if (judged) {
     L.push(`| Disputed (checks differ, one found a quote) | ${count((r) => r.state === 'disputed')} |`);
@@ -82,15 +91,22 @@ export function summary(rows, { input, rerun = null, judged, model, repos, flags
   if (repos) L.push(`| Fix commit located in the local clone | ${count((r) => r.fix_commit && r.fix_commit.located)} |`);
   else L.push('| Fix commit date | not checked (pass `--repos <dir>` with local clones) |');
   L.push('');
-  const shown = rows.filter((r) => r.state !== 'clear' && r.state !== 'rule_clear');
+  const flaggedRows = rows.filter((r) => r.state !== 'clear' && r.state !== 'rule_clear');
+  const shown = graded ? byDifficulty(flaggedRows) : flaggedRows;
   if (shown.length) {
     L.push('## Tasks to look at');
     L.push('');
-    L.push(`| Task | Tier | State | Evidence |${repos ? ' Fix commit |' : ''}`);
-    L.push(`|---|---|---|---|${repos ? '---|' : ''}`);
+    if (graded) {
+      const by = {};
+      for (const r of shown) { const k = r.difficulty ? cell(r.difficulty) : 'no difficulty'; by[k] = (by[k] || 0) + 1; }
+      L.push(`Hardest first, by the dataset's difficulty: ${Object.entries(by).map(([k, v]) => `${k} ${v}`).join(', ')}.`);
+      L.push('');
+    }
+    L.push(`| Task |${graded ? ' Difficulty |' : ''} Tier | State | Evidence |${repos ? ' Fix commit |' : ''}`);
+    L.push(`|---|${graded ? '---|' : ''}---|---|---|${repos ? '---|' : ''}`);
     for (const r of shown) {
       const fc = r.fix_commit ? (r.fix_commit.located ? r.fix_commit.date.slice(0, 10) : 'not located') : '';
-      L.push(`| ${r.instance_id} | ${r.tier} | ${r.state} | ${cell(clip(r.verdict, 220))} |${repos ? ` ${fc} |` : ''}`);
+      L.push(`| ${r.instance_id} |${graded ? ` ${cell(r.difficulty || '')} |` : ''} ${r.tier} | ${r.state} | ${cell(clip(r.verdict, 220))} |${repos ? ` ${fc} |` : ''}`);
     }
     L.push('');
   }

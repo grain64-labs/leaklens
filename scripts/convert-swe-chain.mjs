@@ -34,7 +34,7 @@ export function convertDir(root) {
       if (!hasSpec || !diffName) { skipped.push({ instance_id: id, reason: hasSpec ? 'no code diff' : 'no specs.md' }); continue; }
       const patch = fs.readFileSync(path.join(ddir, diffName), 'utf8');
       if (!patch.trim()) { skipped.push({ instance_id: id, reason: 'empty code diff' }); continue; }
-      tasks.push({ instance_id: id, repo: pkg, prev_ver: diffName.match(DIFF)[1], next_ver: ver, problem_statement: fs.readFileSync(spec, 'utf8'), patch });
+      tasks.push({ instance_id: id, repo: pkg, prev_ver: diffName.match(DIFF)[1], next_ver: ver, text_label: 'specification', problem_statement: fs.readFileSync(spec, 'utf8'), patch });
     }
   }
   return { tasks, skipped };

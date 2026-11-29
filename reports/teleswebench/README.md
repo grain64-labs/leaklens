@@ -1,8 +1,15 @@
 # Leaklens report: TeleSWEBench
 
-**86 of 734 tasks flagged by the rules (Tier C, gold-patch lines in the question): easy 84 of 142, medium 2 of 279, hard 0 of 313. Tier A/B was not read, so the other tasks are not "clean".**
+**1 medium task of 279 hands over its fix in the question (`128b8ea_medium`); hard 0 of 313. The rules flag 86 of 734 in all (Tier C, gold-patch lines in the question), but 84 are easy tasks and 1 more is medium by design, both explained below. Tier A/B was not read, so the other tasks are not "clean".**
 
-The easy tier's questions spell out the exact edits by design, so the easy count measures that design, not an accident. The medium and hard counts are the ones that say something about leakage.
+## Flags outside the easy tier
+
+| Task | Matched | What the question gives | Reading |
+|---|---|---|---|
+| `128b8ea_medium` | 6 of 9 added lines | The full new `convert_enum_str` signature, and the body in words: loop over the names, set `enum_val` on a match and return true, else log an error and return false. | Hands over the fix: the gold patch is that signature plus that body. |
+| `eeaefed_medium` | 1 of 1 added line | The new test name `TEST(test_is_gscn_valid_given_band, mixed_bands)`, replacing `TEST(asd, asd)`. | By design: the commit is a rename (plus a one-line indentation change to a comment), so a question that asks for the rename must name it. Not counted as leakage. |
+
+The easy tier's questions spell out the exact edits by design (84 of 142 flagged), so the easy count measures that design, not an accident. `summary.md` lists the flags hardest first, so these two come before the easy rows.
 
 ## Source
 
@@ -21,7 +28,7 @@ node scripts/convert-teleswebench.mjs work/TeleSWEBench > work/teleswebench.json
 node bin/leaklens.mjs check work/teleswebench.jsonl --out reports/teleswebench
 ```
 
-`results.jsonl` and `summary.md` come out byte for byte the same. Engine: Leaklens release v15 (package 0.1.0), methodology m1.1. Run on 29 Nov 2026.
+`results.jsonl` and `summary.md` come out byte for byte the same. Engine: Leaklens release v17 (package 0.1.0), methodology m1.1. Run on 29 Nov 2026.
 
 ## What was checked, and what was not
 
@@ -38,7 +45,8 @@ The top 3 in `summary.md` and both medium flags. For each one, the matched lines
 - `69b7936_easy`: 15 of 20 lines. The question gives each replacement argument, e.g. `workers.get_du_high_executor_mapper().f1c_rx_executor(),`.
 - `6b71a50_easy`: 113 of 117 lines. The question gives the new `inline` function signatures line by line.
 - `128b8ea_medium`: 6 of 9 lines. The question gives the full new `convert_enum_str` signature.
-- `eeaefed_medium`: 1 of 1 line. The question names the renamed test `TEST(test_is_gscn_valid_given_band, mixed_bands)`.
+- `eeaefed_medium`: 1 of 1 line. The question names the renamed test `TEST(test_is_gscn_valid_given_band, mixed_bands)`. Read against the srsRAN_Project commit (`tele_swebench/vendor/commit_metadata/eeaefed.json`, 29 Nov): its whole change is `TEST(asd, asd)` renamed to that name, plus one comment line re-indented in `lib/ran/band_helper.cpp`. By design: the task is the rename.
+- `128b8ea_medium`, the same check: the commit adds `convert_enum_str` to `asn1_utils.h` and `asn1_utils.cpp`, and the question describes its loop, match and error path step by step. A real hand-over.
 
 A script also checked every matched line of all 86 flags in the same way. None failed.
 

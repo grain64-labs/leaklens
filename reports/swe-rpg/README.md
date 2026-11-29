@@ -20,7 +20,7 @@ node bin/leaklens.mjs check work/swe-rpg.jsonl --out reports/swe-rpg
 node scripts/ids-only.mjs reports/swe-rpg/results.jsonl
 ```
 
-`results.jsonl` and `summary.md` come out byte for byte the same. Engine: Leaklens release v15 (package 0.1.0), methodology m1.1. Run on 29 Nov 2026. `--with-pr` also checks the pull request's title and body as discussion; it gives the same single flag.
+`results.jsonl` and `summary.md` come out byte for byte the same. Engine: Leaklens release v15 or later (package 0.1.0; v17 gives the same bytes), methodology m1.1. Run on 29 Nov 2026. `--with-pr` also checks the pull request's title and body as discussion; it gives the same single flag.
 
 ## What was checked, and what was not
 

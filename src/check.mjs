@@ -26,7 +26,7 @@ export async function checkTask(task, { reposDir = null, client = null, tiebreak
     tier,
     state,
     agreement: !j || tier === 'C' ? 'n/a' : j.agreement,
-    verdict: verdictOf(tier, state, j, ov, link),
+    verdict: verdictOf(tier, state, j, ov, link, task.text_label || null),
     tier_c: { flag: ovFlag, matched_line_count: ov.matched_line_count, patch_line_count: ov.patch_line_count, matched_lines: ov.matched },
     fix_pr_link: link,
     fix_commit: fix,
@@ -34,6 +34,8 @@ export async function checkTask(task, { reposDir = null, client = null, tiebreak
     methodology_version: METHODOLOGY_VERSION,
     procedure: procedureOf({ judged: !!client, tiebreak, effort }),
     ...(task.reversed ? { patch_reversed: true } : {}),
+    ...(task.text_label ? { text_label: task.text_label } : {}),
+    ...(task.difficulty ? { difficulty: task.difficulty } : {}),
   };
 }
 

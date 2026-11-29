@@ -181,12 +181,12 @@ The same rows are on Hugging Face as the `swe-bench-pro-v2` config of `grain64-l
 
 `reports/<benchmark>/` holds a rules-only run (Tier C and the fix-PR link; no model, so 0 is not "clean") of other public coding benchmarks. Each has a README with the source and revision, the licence, the fetch, convert and check commands that reproduce it byte for byte, and the flags checked by hand. Converters are in `scripts/`.
 
-| Benchmark | Tier C flags (rules only) |
-|---|---|
-| [SWE-Bench Pro Verified](reports/swe-bench-pro-verified/README.md) | 0 of 731 |
-| [SWE-RPG](reports/swe-rpg/README.md) | 1 of 163 (ids and counts only: no licence stated) |
-| [SWE-Chain](reports/swe-chain/README.md) | 0 of 154 upgrade steps |
-| [TeleSWEBench](reports/teleswebench/README.md) | 86 of 734 (easy 84 of 142, by design; medium 2 of 279; hard 0 of 313) |
+| Benchmark | Tier C flags (rules only) | Model read (Tier A/B) |
+|---|---|---|
+| [SWE-Bench Pro Verified](reports/swe-bench-pro-verified/README.md) | 0 of 731 | not run |
+| [SWE-RPG](reports/swe-rpg/README.md) | 1 of 163 (ids and counts only: no licence stated) | not run yet |
+| [SWE-Chain](reports/swe-chain/README.md) | 0 of 154 upgrade steps | not run |
+| [TeleSWEBench](reports/teleswebench/README.md) | 86 of 734: medium 1 of 279 after a hand check (1 more is a rename task, by design); hard 0 of 313; easy 84 of 142, by design | medium tier: not run yet |
 
 ## What a flag is and is not
 

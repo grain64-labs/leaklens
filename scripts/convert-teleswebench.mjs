@@ -31,7 +31,7 @@ export function convertDir(root) {
       if (!fs.existsSync(mf)) { skipped.push({ instance_id: r.id, reason: `no commit metadata ${r.commit_sha_short}` }); continue; }
       const patch = goldPatch(JSON.parse(fs.readFileSync(mf, 'utf8')), r.ground_truth_diff_files);
       if (!patch) { skipped.push({ instance_id: r.id, reason: 'no patch for the ground-truth files' }); continue; }
-      tasks.push({ instance_id: r.id, repo: 'srsran/srsRAN_Project', difficulty: level, commit_id: r.commit_id, problem_statement: r.question, patch });
+      tasks.push({ instance_id: r.id, repo: 'srsran/srsRAN_Project', difficulty: level, commit_id: r.commit_id, text_label: 'question', problem_statement: r.question, patch });
     }
   }
   return { tasks, skipped };
