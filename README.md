@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: grain64-labs/leaklens@v13
+      - uses: grain64-labs/leaklens@v14
         with:
           tasks: tasks.jsonl   # your benchmark file (JSONL: instance_id, problem_statement, patch)
           fail-on: none        # tierC: fail the job when any task repeats gold-patch lines

@@ -33,9 +33,6 @@ outputs:
   summary:
     description: Path of summary.md.
     value: ${{ steps.check.outputs.summary }}
-  summary:
-    description: Path of summary.md.
-    value: ${{ steps.check.outputs.summary }}
 runs:
   using: composite
   steps:

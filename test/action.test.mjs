@@ -86,3 +86,20 @@ test('the README tells a user who runs the action twice in one workflow to set a
   const block = readme.slice(readme.indexOf('### In your CI'));
   assert.match(block.slice(0, block.indexOf('\n### ', 5) > 0 ? block.indexOf('\n### ', 5) : undefined), /artifact-name/);
 });
+
+// v13 shipped `summary:` twice under outputs; GitHub's parser rejects a duplicate key, so the action would not load.
+test('action.yml has no duplicate key in any mapping (GitHub rejects the whole file otherwise)', () => {
+  const lines = fs.readFileSync(path.join(ROOT, 'action.yml'), 'utf8').split('\n');
+  const stack = []; // [{indent, keys:Set}]
+  for (const line of lines) {
+    const m = line.match(/^( *)(- )?([A-Za-z0-9_-]+):(\s|$)/);
+    if (!m) continue;
+    const indent = m[1].length + (m[2] ? 2 : 0);
+    while (stack.length && stack[stack.length - 1].indent > indent) stack.pop();
+    if (m[2] && stack.length && stack[stack.length - 1].indent === indent) stack.pop(); // a new list item starts a new mapping
+    if (!stack.length || stack[stack.length - 1].indent < indent) stack.push({ indent, keys: new Set() });
+    const top = stack[stack.length - 1];
+    assert.ok(!top.keys.has(m[3]), `duplicate key "${m[3]}" at: ${line.trim()}`);
+    top.keys.add(m[3]);
+  }
+});
