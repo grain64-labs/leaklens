@@ -28,7 +28,13 @@ function run() {
   if (!FAIL_ON.includes(failOn)) { error(`fail-on must be one of: ${FAIL_ON.join(', ')} (got "${failOn}")`); return 2; }
   if (!tasks) { error('the tasks input is empty: give the path of your benchmark file (JSONL, one task per line)'); return 2; }
   if (!fs.existsSync(tasks)) { error(`tasks: ${tasks} not found (paths are relative to the repository root after actions/checkout)`); return 2; }
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'bin/leaklens.mjs'), 'check', tasks, '--out', out], { stdio: 'inherit' });
+  // BEN-877: the summary's --judge command is for the user's laptop: the tasks path as given (relative to the repo root,
+  // never the runner's absolute path) and the engine cloned at the action's own tag.
+  const rel = path.isAbsolute(tasks) ? path.relative(process.cwd(), tasks) : tasks;
+  const ciTasks = rel && !rel.startsWith('..') && !path.isAbsolute(rel) ? rel : path.basename(tasks);
+  const want = (env.INPUT_ACTION_REF || '').trim(); // a tag or branch; a commit SHA cannot be cloned with --branch
+  const ref = /^[\w.\-/]+$/.test(want) && !/^[0-9a-f]{40}$/.test(want) ? want : '';
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'bin/leaklens.mjs'), 'check', tasks, '--out', out], { stdio: 'inherit', env: { ...env, LEAKLENS_CI_TASKS: ciTasks, LEAKLENS_CI_REF: ref } });
   if (r.status !== 0) { error(`leaklens check exited with ${r.status} (see the log above)`); return r.status || 1; }
   let md = fs.readFileSync(path.join(out, 'summary.md'), 'utf8');
   if (Buffer.byteLength(md) > SUMMARY_CAP) md = md.slice(0, SUMMARY_CAP).replace(/\n[^\n]*$/, '') + '\n\n…cut to fit the job summary; the full summary.md and results.jsonl are in the leaklens artifact.\n';

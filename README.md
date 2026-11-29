@@ -33,13 +33,34 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: grain64-labs/leaklens@v14
+      - uses: grain64-labs/leaklens@v16
         with:
           tasks: tasks.jsonl   # your benchmark file (JSONL: instance_id, problem_statement, patch)
           fail-on: none        # tierC: fail the job when any task repeats gold-patch lines
 ```
 
 The job summary shows the same summary.md, and `results.jsonl` with `summary.md` are uploaded as the `leaklens` artifact. It runs the rules only (Tier C and the fix-PR link): no network, no model, no secrets. The outputs `checked`, `tier-c`, `results` and `summary` give the counts and paths to later steps. Running it twice in one workflow? give each step its own `artifact-name`.
+
+#### Your tasks are on Hugging Face, not in the repository
+
+Most SWE-bench-style benchmarks publish their tasks on Hugging Face. For those, download the published file before the action and run weekly instead of on each pull request:
+
+```yaml
+on:
+  schedule: [{cron: '0 6 * * 1'}]   # Mondays 06:00 UTC
+  workflow_dispatch:
+jobs:
+  leaklens:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -sSfL -o tasks.jsonl https://huggingface.co/datasets/<org>/<name>/resolve/main/<file>.jsonl
+      - uses: grain64-labs/leaklens@v16
+        with:
+          tasks: tasks.jsonl
+```
+
+- Published as parquet (SWE-bench Verified is): add `- uses: actions/setup-python@v5` first, download to `tasks.parquet`, then `pip install pyarrow` and `python -c "import json, pyarrow.parquet as pq; open('tasks.jsonl','w').writelines(json.dumps(r, default=str) + '\n' for r in pq.read_table('tasks.parquet').to_pylist())"`.
+- Other column names: the action needs `instance_id`, `problem_statement` and `patch`. Multi-SWE-bench, for example, has `fix_patch` and keeps the issue in `resolved_issues`: `jq -c '{instance_id, patch: .fix_patch, problem_statement: (.resolved_issues | if type == "string" then fromjson else . end | map((.title // "") + "\n" + (.body // "")) | join("\n\n"))}' raw.jsonl > tasks.jsonl`. The converters for other published layouts are in `scripts/` (SWE-Bench Pro, SWE-RPG, SWE-Chain, TeleSWEBench).
 
 Every SWE-bench Verified and Lite task, checked with this engine, is browsable at [leaklens.grain64.com](https://leaklens.grain64.com/?ref=gh-1), and the per-task flags are on Hugging Face as [grain64-labs/leaklens-swe-bench](https://huggingface.co/datasets/grain64-labs/leaklens-swe-bench).
 

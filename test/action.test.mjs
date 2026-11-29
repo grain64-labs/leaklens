@@ -103,3 +103,23 @@ test('action.yml has no duplicate key in any mapping (GitHub rejects the whole f
     top.keys.add(m[3]);
   }
 });
+
+// R BEN-861 pass 1 item 2: the --judge command in a CI summary must paste on the user's laptop, in their own repository.
+test('a 0-flag CI summary gives a clone-and-run command with the tasks path as given, never the runner path or bin/', () => {
+  const dir = tmp();
+  const clean = fs.readFileSync(FIXTURE, 'utf8').split('\n').filter(Boolean).filter((l) => JSON.parse(l).instance_id === 'astropy__astropy-13236');
+  fs.mkdirSync(path.join(dir, 'data'));
+  fs.writeFileSync(path.join(dir, 'data/one.jsonl'), clean.join('\n') + '\n');
+  for (const tasks of ['data/one.jsonl', path.join(fs.realpathSync(dir), 'data/one.jsonl')]) {
+    const r = step('run', { INPUT_TASKS: tasks, INPUT_OUT: 'o', INPUT_ACTION_REF: 'v16', GITHUB_ACTIONS: 'true' }, dir);
+    assert.equal(r.code, 0, r.stdout);
+    assert.match(r.summary, /0 here is not "clean"/);
+    assert.match(r.summary, /^git clone --depth 1 --branch v16 https:\/\/github\.com\/grain64-labs\/leaklens /m);
+    assert.match(r.summary, /^LEAKLENS_API_KEY="\$YOUR_KEY" node leaklens\/bin\/leaklens\.mjs check data\/one\.jsonl --out out --judge --model "\$MODEL"$/m);
+    assert.doesNotMatch(r.summary, /node bin\/leaklens\.mjs/);
+    assert.ok(!r.summary.includes(fs.realpathSync(dir)), 'no runner path in the summary');
+    assert.match(r.summary, /Leaklens public table for this task: /, 'one task: "this task", not "these task"');
+  }
+  const sha = step('run', { INPUT_TASKS: 'data/one.jsonl', INPUT_OUT: 'o3', INPUT_ACTION_REF: 'af36aa8c'.padEnd(40, '0') }, dir);
+  assert.match(sha.summary, /^git clone --depth 1 https:\/\/github\.com\/grain64-labs\/leaklens /m, 'a SHA ref clones the default branch');
+});

@@ -22,11 +22,11 @@ export function publishedLine(rows, flags) {
     if (inIt.length && (!best || inIt.length > best.n)) best = { slug, b, n: inIt.length, flagged: inIt.filter((id) => fl.has(id)).length };
   }
   if (!best) return null;
-  const which = best.n === ids.length ? `these ${best.n === 1 ? 'task' : best.n + ' tasks'}` : `the ${best.n} of these tasks in ${best.b.name}`;
+  const which = best.n === ids.length ? (best.n === 1 ? 'this task' : `these ${best.n} tasks`) : `the ${best.n} of these tasks in ${best.b.name}`;
   return `Leaklens public table for ${which}: ${best.flagged} flagged (Tier A where both checks agreed, or Tier C), methodology ${best.b.methodologyVersion}, as of ${best.b.asOf}: ${flags.source || 'https://leaklens.grain64.com'}/benchmarks/${best.slug}`;
 }
 
-export function summary(rows, { input, rerun = null, judged, model, repos, flags, procedure = judged ? 'm1.1' : 'rules', rejected = [], construction = null, reversed = false }) {
+export function summary(rows, { input, rerun = null, judged, model, repos, flags, procedure = judged ? 'm1.1' : 'rules', rejected = [], construction = null, reversed = false, ci = null }) {
   const n = rows.length;
   const count = (f) => rows.filter(f).length;
   const tiers = { A: count((r) => r.tier === 'A'), B: count((r) => r.tier === 'B'), C: count((r) => r.tier === 'C') };
@@ -54,10 +54,14 @@ export function summary(rows, { input, rerun = null, judged, model, repos, flags
   if (!judged && tiers.C === 0 && n) {
     L.push(`0 here is not "clean". Without \`--judge\` this run finds the patch-line kind only; on SWE-bench Verified that was ${VERIFIED_SPLIT.patchLine} of the ${VERIFIED_SPLIT.total} published flags. Add \`--judge\` (your API key or a local endpoint) for the quoted-sentence kind (Tier A/B):`);
     L.push('');
-    const args = rerun ? `${sh(rerun.file)} --out ${sh(rerun.out)}` : `${sh(input)} --out out`;
+    // BEN-877: in GitHub Actions the reader is on their laptop in their own repository, which has no bin/leaklens.mjs
+    // and no runner path, so the command clones the engine at the action's tag and uses the tasks path as given.
+    const args = ci ? `${sh(ci.tasks)} --out out` : rerun ? `${sh(rerun.file)} --out ${sh(rerun.out)}` : `${sh(input)} --out out`;
+    const bin = ci ? 'leaklens/bin/leaklens.mjs' : 'bin/leaklens.mjs';
     L.push('```sh');
-    L.push(`LEAKLENS_API_KEY="$YOUR_KEY" node bin/leaklens.mjs check ${args} --judge --model "$MODEL"`);
-    L.push(`node bin/leaklens.mjs check ${args} --judge --base-url http://localhost:11434/v1 --model "$MODEL"`);
+    if (ci) L.push(`git clone --depth 1${ci.ref ? ` --branch ${sh(ci.ref)}` : ''} https://github.com/grain64-labs/leaklens   # from your repository's root`);
+    L.push(`LEAKLENS_API_KEY="$YOUR_KEY" node ${bin} check ${args} --judge --model "$MODEL"`);
+    L.push(`node ${bin} check ${args} --judge --base-url http://localhost:11434/v1 --model "$MODEL"`);
     L.push('```');
     L.push('');
   }
