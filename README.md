@@ -22,6 +22,25 @@ LEAKLENS_API_KEY="$YOUR_KEY" node bin/leaklens.mjs check tasks.jsonl --out out -
 node bin/leaklens.mjs check tasks.jsonl --out out --judge --base-url http://localhost:11434/v1 --model "$MODEL"
 ```
 
+### In your CI (GitHub Actions)
+
+To check the tasks file on every pull request, save this as `.github/workflows/leaklens.yml` in your benchmark's repository and change `tasks:` to your file's path:
+
+```yaml
+on: [pull_request]
+jobs:
+  leaklens:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: grain64-labs/leaklens@v13
+        with:
+          tasks: tasks.jsonl   # your benchmark file (JSONL: instance_id, problem_statement, patch)
+          fail-on: none        # tierC: fail the job when any task repeats gold-patch lines
+```
+
+The job summary shows the same summary.md, and `results.jsonl` with `summary.md` are uploaded as the `leaklens` artifact. It runs the rules only (Tier C and the fix-PR link): no network, no model, no secrets. The outputs `checked`, `tier-c`, `results` and `summary` give the counts and paths to later steps. Running it twice in one workflow? give each step its own `artifact-name`.
+
 Every SWE-bench Verified and Lite task, checked with this engine, is browsable at [leaklens.grain64.com](https://leaklens.grain64.com/?ref=gh-1), and the per-task flags are on Hugging Face as [grain64-labs/leaklens-swe-bench](https://huggingface.co/datasets/grain64-labs/leaklens-swe-bench).
 
 ![Leaklens on SWE-bench Verified: type a task id, see the flag and the quoted sentence from the issue that states the fix](media/leaklens-demo.gif)
