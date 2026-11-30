@@ -1,0 +1,42 @@
+# Runs this repository's own action (action.yml) on the 10 fixture tasks, the way a benchmark repo would.
+name: action-test
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: leaklens
+        uses: ./
+        with:
+          tasks: fixtures/swe-bench-verified-10.jsonl
+          out: out
+      - name: Same result as fixtures/expected, 5 of 10 Tier C
+        env:
+          TIER_C: ${{ steps.leaklens.outputs.tier-c }}
+          CHECKED: ${{ steps.leaklens.outputs.checked }}
+        run: |
+          test "$CHECKED" = 10 && test "$TIER_C" = 5
+          diff -r out fixtures/expected
+          grep -F '**5 of 10 tasks (50%): gold-patch lines in the issue or discussion (Tier C).' out/summary.md
+      - run: npm test
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: leaklens
+        uses: ./
+        continue-on-error: true
+        with:
+          tasks: fixtures/swe-bench-verified-10.jsonl
+          fail-on: tierC
+          artifact-name: leaklens-gate
+      - name: fail-on tierC fails the step on the 5 flagged fixture tasks
+        env:
+          OUTCOME: ${{ steps.leaklens.outcome }}
+        run: test "$OUTCOME" = failure
