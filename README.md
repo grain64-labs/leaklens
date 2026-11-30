@@ -41,6 +41,8 @@ jobs:
 
 The job summary shows the same summary.md, and `results.jsonl` with `summary.md` are uploaded as the `leaklens` artifact. It runs the rules only (Tier C and the fix-PR link): no network, no model, no secrets. The outputs `checked`, `tier-c`, `results` and `summary` give the counts and paths to later steps. Running it twice in one workflow? give each step its own `artifact-name`.
 
+See it on a GitHub runner: [run #2 of this repository's own check](https://github.com/grain64-labs/leaklens/actions/runs/46459526741) (`.github/workflows/action-test.yml`) runs the action on the 10 tasks in `fixtures/`. The `report` job checks the output equals `fixtures/expected` (5 of 10 Tier C). The `gate` job runs `fail-on: tierC`: that step fails on purpose, its annotation names the 5 flagged tasks, and the job passes because it checks that the step failed.
+
 #### Your tasks are on Hugging Face, not in the repository
 
 Most SWE-bench-style benchmarks publish their tasks on Hugging Face. For those, download the published file before the action and run weekly instead of on each pull request:
