@@ -186,9 +186,9 @@ The same rows are on Hugging Face as the `swe-bench-pro-v2` config of `grain64-l
 | Benchmark | Tier C flags (rules only) | Model read (Tier A/B) |
 |---|---|---|
 | [SWE-Bench Pro Verified](reports/swe-bench-pro-verified/README.md) | 0 of 731 | not run |
-| [SWE-RPG](reports/swe-rpg/README.md) | 1 of 163 (ids and counts only: no licence stated) | not run yet |
+| [SWE-RPG](reports/swe-rpg/README.md) | 1 of 163 (ids and counts only: no licence stated) | 21 of 163 flagged (6 strong, 15 moderate), 163 read; private audit, ids, counts and three one-line notes |
 | [SWE-Chain](reports/swe-chain/README.md) | 0 of 154 upgrade steps | not run |
-| [TeleSWEBench](reports/teleswebench/README.md) | 86 of 734: medium 1 of 279 after a hand check (1 more is a rename task, by design); hard 0 of 313; easy 84 of 142, by design | medium tier: not run yet |
+| [TeleSWEBench](reports/teleswebench/README.md) | 86 of 734: medium 1 of 279 after a hand check (1 more is a rename task, by design); hard 0 of 313; easy 84 of 142, by design | medium tier: 147 of 256 flagged (98 strong, 49 moderate), 256 read, 8 failed, 15 too large to upload; [public page](https://leaklens.grain64.com/a/cefe688710e55a28f62f32aa0a101c7b). Easy and hard: not run |
 
 ## What a flag is and is not
 

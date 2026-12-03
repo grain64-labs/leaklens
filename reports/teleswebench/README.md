@@ -1,6 +1,6 @@
 # Leaklens report: TeleSWEBench
 
-**1 medium task of 279 hands over its fix in the question (`128b8ea_medium`); hard 0 of 313. The rules flag 86 of 734 in all (Tier C, gold-patch lines in the question), but 84 are easy tasks and 1 more is medium by design, both explained below. Tier A/B was not read, so the other tasks are not "clean".**
+**By the rules, 1 medium task of 279 hands over its fix in the question (`128b8ea_medium`); hard 0 of 313. The rules flag 86 of 734 in all (Tier C, gold-patch lines in the question), but 84 are easy tasks and 1 more is medium by design, both explained below. Tier A/B was read by a model for the medium tier only (256 of 279 tasks, see "Model read" below): the question names or states the change in 147 of them, which follows from how the questions are written, not from an accident. Easy and hard were not read by a model, so their 0 is not "clean".**
 
 ## Flags outside the easy tier
 
@@ -10,6 +10,34 @@
 | `eeaefed_medium` | 1 of 1 added line | The new test name `TEST(test_is_gscn_valid_given_band, mixed_bands)`, replacing `TEST(asd, asd)`. | By design: the commit is a rename (plus a one-line indentation change to a comment), so a question that asks for the rename must name it. Not counted as leakage. |
 
 The easy tier's questions spell out the exact edits by design (84 of 142 flagged), so the easy count measures that design, not an accident. `summary.md` lists the flags hardest first, so these two come before the easy rows.
+
+## Model read (medium tier)
+
+The hosted Leaklens check (the same judge as `leaklens check --judge`, a free model, no money spent) read the medium tier, uploaded the way a customer uploads a file. Read 30 Nov to 2 Dec 2026; the page is public: https://leaklens.grain64.com/a/cefe688710e55a28f62f32aa0a101c7b
+
+| | Tasks |
+|---|---|
+| Medium tier in the dataset | 279 |
+| Not read: gold patch over the upload's 200,000-character field limit | 15 |
+| Uploaded | 264 |
+| Read | 256 |
+| Failed (no answer from the model after one retry; not clean, not flagged) | 8 |
+| **Flagged: Tier A, the question states the fix** | **98** (41 both runs agreed, 56 settled by a third run, 1 by the rules) |
+| **Flagged: Tier B, the question points at the exact place** | **49** (11 agreed, 24 settled by a third run, 14 where the runs split) |
+| Not flagged: the runs disagreed on whether it leaks | 53 |
+| Not flagged: no leak found | 56 |
+
+How to read it: the medium questions are written from the srsRAN commit and describe its changes, so a model finds the change named in more than half of them. That is the benchmark's design, and it is the number a lab should expect when it uses the medium questions as the problem statement. It does not say a model was trained on these tasks. Flags that only a third run settled, or where the runs split, are weaker than the 52 both runs agreed on. The 53 disputed tasks are neither flagged nor cleared.
+
+- Not read (15, all `_medium`): `0dc638b`, `a4aa77d`, `d86f55a`, `b948c4c`, `79cd0b6`, `659667d`, `126b48b`, `8ea84c3`, `8933ffe`, `98f6c78`, `ac872f4`, `9a5883f`, `a807e5a`, `6a34b67`, `2948ae2`. Not clean: nobody read them.
+- Failed (8): `635ddfa_medium`, `8d3ba0c_medium`, `41194d3_medium`, `97a2ddd_medium`, `df8a678_medium`, `202d72b_medium`, `18d1f53_medium`, `c44174d_medium`.
+- `eeaefed_medium` is among the 41 agreed Tier A flags. The model is right that the question states the change; it is the rename task described above, so it is not counted as leakage in the headline.
+- The 264 tasks took 3 days (30 Nov to 2 Dec) because the free model has a daily limit.
+
+Checked by hand, 3 of the agreed Tier A flags, read against the srsRAN commit's gold patch:
+- `c0436bf_medium`: the question gives the new `get_effective_code_rate` logic step by step (assert SCH present, return 0 with no UL-SCH bits, subtract the HARQ-ACK bits, the payload-bits formula). The gold patch is that function body. A real hand-over.
+- `7864b14_medium`: the question says the default segment size goes from 1024 to 2048 and `init_byte_buffer_segment_pool` loses its segment-size argument. The gold patch is exactly `return 1024;` to `return 2048;` and the one-argument call. A real hand-over; the patch is tiny, so any sentence describing it gives it away.
+- `0919631_medium`: the question says `to_number` in `lib/asn1/asn1_utils.cpp` casts each byte to `uint64_t` before shifting. The gold patch is that cast. A real hand-over.
 
 ## Source
 
@@ -33,7 +61,7 @@ node bin/leaklens.mjs check work/teleswebench.jsonl --out reports/teleswebench
 ## What was checked, and what was not
 
 - Checked: Tier C, where 2 or more of the gold patch's added code lines (and at least half of them) appear word for word in the question, whitespace aside. A one-line patch quoted whole also counts.
-- Not checked: Tier A/B, where a sentence states or points to the fix. That needs a model (`--judge`) and was not run, so there was no model call and no cost. On SWE-bench Verified, Tier C found 18 of the 149 published flags.
+- Easy and hard tiers: Tier A/B, where a sentence states or points to the fix, was not read (it needs a model, `--judge`). Medium: read, see "Model read". On SWE-bench Verified, Tier C found 18 of the 149 published flags.
 - Not checked: fix-commit dates.
 - Below the bar: 67 tasks share at least one gold-patch line with the question but fall short of the Tier C rule.
 
