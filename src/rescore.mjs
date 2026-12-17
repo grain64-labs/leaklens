@@ -276,13 +276,13 @@ export function rescore(ids, flags, benchmark) {
 
 const signed = (x) => (x === null ? 'n/a' : (x > 0 ? '+' : x < 0 ? '−' : '±') + Math.abs(x).toFixed(1));
 
-// The line under the three scores (G9.1 item 2, signed BEN-517). Same words on /rescore and in the CLI.
+// The line under the three scores. Same words on /rescore and in the CLI.
 export function issueBodyLine(r) {
   const x = r.issueBody;
   if (!x) return '';
   return `Leaving out only the ${x.flaggedTotal} with the fix quoted from the issue body (the text SWE-bench's checklist lets an agent read): ${fmtPct(x.pct)} (${x.resolvedOutside}/${x.outsideTotal}).`;
 }
-// "74.1% without all 149 flags; 76.1% without the 82 flagged in the issue body" (signed BEN-517), carried by the row and the citation.
+// "74.1% without all 149 flags; 76.1% without the 82 flagged in the issue body", carried by the row and the citation.
 const bothScores = (r) => `${fmtPct(r.pctUnflagged)} without all ${r.flaggedTotal} flags; ${fmtPct(r.issueBody.pct)} without the ${r.issueBody.flaggedTotal} flagged in the issue body`;
 
 export function tableHeader(r) {

@@ -4,14 +4,16 @@
 // Same columns and aliases as the hosted audit upload (src/table.mjs: gold_patch = patch, fix_commit_date = merged_at).
 import fs from 'node:fs';
 import { prNumber } from './rules.mjs';
-import { repoFromId, withAliases, csvObjects, looksLikeCsv } from './table.mjs';
+import { repoFromId, withAliases, csvObjects, looksLikeCsv, MAX_TEXT, notReadReason } from './table.mjs';
 
 export { repoFromId };
 
 export class InputError extends Error {}
 
-// A row the input rules refuse is listed, not fatal (BEN-370): the valid rows are checked and the summary names each rejected one
+// A row the input rules refuse is listed, not fatal: the valid rows are checked and the summary names each rejected one
 // with its line and reason. `strict` restores the v2 behaviour: one bad row fails the whole file and nothing is checked.
+// A well-formed row with a text field over MAX_TEXT (200,000 characters) is listed in `notRead` with the reason and is not
+// checked; the rest of the file is. The hosted upload (api/src/parse.ts) applies the same limit, so both give the same counts.
 export function readTasks(file, { strict = false, reversePatch = false } = {}) {
   let text;
   try {
@@ -37,6 +39,7 @@ export function readTasks(file, { strict = false, reversePatch = false } = {}) {
     });
   }
   const rejected = [];
+  const notRead = [];
   const tasks = [];
   const seen = new Set();
   const reject = (it, reason, id) => rejected.push({ where: it.where, instance_id: typeof id === 'string' && id ? id : null, reason });
@@ -49,6 +52,8 @@ export function readTasks(file, { strict = false, reversePatch = false } = {}) {
     if (bad.length) { reject(it, bad.join(', '), o.instance_id); continue; }
     if (seen.has(o.instance_id)) { reject(it, `duplicate instance_id ${o.instance_id}`, o.instance_id); continue; }
     seen.add(o.instance_id);
+    const long = ['problem_statement', 'patch', 'hints_text'].find((k) => typeof o[k] === 'string' && o[k].length > MAX_TEXT);
+    if (long) { notRead.push({ where: it.where, instance_id: o.instance_id, reason: notReadReason(long) }); continue; }
     const patch = reversePatch ? reverseDiff(o.patch) : o.patch;
     if (!patch.trim()) { reject(it, 'patch has only test-file sections, nothing left after --reverse-patch', o.instance_id); continue; }
     tasks.push({
@@ -61,7 +66,7 @@ export function readTasks(file, { strict = false, reversePatch = false } = {}) {
       hints: typeof o.hints_text === 'string' ? o.hints_text : '',
       patch,
       ...(reversePatch ? { reversed: true } : {}),
-      // BEN-882: what the task text is called when it is not an issue (TeleSWEBench 'question', SWE-Chain 'specification'),
+      // What the task text is called when it is not an issue (TeleSWEBench 'question', SWE-Chain 'specification'),
       // and the dataset's own difficulty tier; both optional, both kept in the result row.
       ...(textLabel(o.text_label) ? { text_label: textLabel(o.text_label) } : {}),
       ...(difficulty(o.difficulty) ? { difficulty: difficulty(o.difficulty) } : {}),
@@ -71,8 +76,9 @@ export function readTasks(file, { strict = false, reversePatch = false } = {}) {
     const why = strict ? ' (--strict)' : ', no valid row left';
     throw new InputError(`${file}: ${rejected.length} task(s) rejected, nothing checked${why}:\n${rejected.map(rejectedLine).join('\n')}`);
   }
+  if (!tasks.length && notRead.length) throw new InputError(`${file}: no row could be read, all ${notRead.length} are over ${MAX_TEXT.toLocaleString('en-US')} characters in a text field:\n${notRead.map(rejectedLine).join('\n')}`);
   if (!tasks.length) throw new InputError(`${file}: no tasks found`);
-  return { tasks, rejected };
+  return { tasks, rejected, notRead };
 }
 
 // A short lowercase noun phrase (letters, digits, spaces, hyphens), or nothing: it is printed inside a sentence.
@@ -82,7 +88,7 @@ export function textLabel(v) {
   return /^[a-z0-9][a-z0-9 -]{0,39}$/.test(s) ? s : null;
 }
 
-// The dataset's difficulty tier, lowercased with whitespace collapsed so "Hard" and "hard" are one tier (BEN-885), or nothing.
+// The dataset's difficulty tier, lowercased with whitespace collapsed so "Hard" and "hard" are one tier, or nothing.
 export function difficulty(v) {
   if (typeof v !== 'string') return null;
   const s = v.replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 40).trim();

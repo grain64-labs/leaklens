@@ -1,4 +1,4 @@
-// BEN-882 (Critic R BEN-869 pass 1, item 3): a converter can name the task text ("question", "specification") and give the
+// A converter can name the task text ("question", "specification") and give the
 // dataset's difficulty. The CLI then says "appear in the question", and summary.md lists the hardest flags first.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -50,7 +50,7 @@ test('textLabel accepts a short noun phrase only', () => {
   for (const bad of ['', 'a'.repeat(41), '<b>x</b>', 'x.y', 3, null]) assert.equal(textLabel(bad), null, String(bad));
 });
 
-// BEN-885 (QA of BEN-884): difficulty is data, so a pipe or newline in it cannot break the table or forge a row.
+// Difficulty is data, so a pipe or newline in it cannot break the table or forge a row.
 test('a pipe and a newline in difficulty keep the task table at 5 columns with no extra row', () => {
   const { rows, md } = check([task('a_x', { difficulty: 'x | y\n| injected | row | C | flag | fake' })]);
   assert.equal(rows[0].difficulty.includes('\n'), false);

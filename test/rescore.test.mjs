@@ -54,7 +54,7 @@ test('text report: three scores, flagged tasks solved, a table row and a citatio
   assert.match(r.stdout, /149 headline-flagged tasks\s+91\.3%/);
   assert.match(r.stdout, /not a clean set: they include tasks a third check settled as stating the fix/);
   assert.match(r.stdout, /Headline-flagged tasks it solved \(136\): the task text hands over the fix/);
-  // G9.1 item 2 (signed BEN-517): the issue-body line under the three scores, and both scores in the row and the citation.
+  // The issue-body line under the three scores, and both scores in the row and the citation.
   assert.ok(r.stdout.includes("  Leaving out only the 82 with the fix quoted from the issue body (the text SWE-bench's checklist lets an agent read): 76.1% (318/418).\n"));
   assert.match(r.stdout, /\| Sonar \(Opus 4\.5\) \| 79\.2% \(396\/500\) \| 74\.1% \(260\/351\) \| −5\.1 \| 136\/149 \| 76\.1% \(318\/418\) \|/);
   assert.match(r.stdout, /\| Without the 82 flagged in the issue body \|/);
@@ -134,7 +134,7 @@ test('bad input says what is wrong and exits 2', async () => {
   assert.equal(r3.code, 2);
 });
 
-// BEN-346: a status next to each ID is read (only resolved rows count) or refused; dropped words are counted; a worked-out
+// A status next to each ID is read (only resolved rows count) or refused; dropped words are counted; a worked-out
 // benchmark that the IDs also fit is named.
 test('status next to each ID: CSV column, PASSED/FAILED lines, harness enum; mixed lines refused; dropped words counted', () => {
   const OK = 'django__django-11099', BAD = 'astropy__astropy-12907';

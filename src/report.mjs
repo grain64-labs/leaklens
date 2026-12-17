@@ -10,7 +10,7 @@ export const toJsonl = (rows) => rows.map((r) => JSON.stringify(r)).join('\n') +
 const cell = (s) => String(s).replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
 const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
 
-// The published count for the same tasks (BEN-349 item 3): when the input's IDs are in the Leaklens flag file, one line says
+// The published count for the same tasks: when the input's IDs are in the Leaklens flag file, one line says
 // what the public table counts for them, so the bold line of a rules-only run is never read as "Leaklens says".
 export function publishedLine(rows, flags) {
   if (!flags || !flags.benchmarks) return null;
@@ -26,13 +26,13 @@ export function publishedLine(rows, flags) {
   return `Leaklens public table for ${which}: ${best.flagged} flagged (Tier A where both checks agreed, or Tier C), methodology ${best.b.methodologyVersion}, as of ${best.b.asOf}: ${flags.source || 'https://leaklens.grain64.com'}/benchmarks/${best.slug}`;
 }
 
-// BEN-882: rows with a dataset difficulty list hardest first (hard, medium, easy, then any other), input order within a tier,
+// Rows with a dataset difficulty list hardest first (hard, medium, easy, then any other), input order within a tier,
 // so a benchmark whose easy tier hands over the edit by design does not bury the flags that matter.
 const RANK = { hard: 0, medium: 1, easy: 2 };
 const rank = (r) => RANK[String(r.difficulty || '').toLowerCase()] ?? 3;
 export const byDifficulty = (rows) => rows.map((r, i) => [r, i]).sort((a, b) => (rank(a[0]) - rank(b[0])) || a[1] - b[1]).map((x) => x[0]);
 
-export function summary(rows, { input, rerun = null, judged, model, repos, flags, procedure = judged ? 'm1.1' : 'rules', rejected = [], construction = null, reversed = false, ci = null }) {
+export function summary(rows, { input, rerun = null, judged, model, repos, flags, procedure = judged ? 'm1.1' : 'rules', rejected = [], notRead = [], construction = null, reversed = false, ci = null }) {
   const n = rows.length;
   const count = (f) => rows.filter(f).length;
   const tiers = { A: count((r) => r.tier === 'A'), B: count((r) => r.tier === 'B'), C: count((r) => r.tier === 'C') };
@@ -51,6 +51,10 @@ export function summary(rows, { input, rerun = null, judged, model, repos, flags
     L.push(`${rejected.length} row${rejected.length === 1 ? '' : 's'} rejected and not checked, listed under "Rejected rows" below (\`--strict\` fails the whole file instead).`);
     L.push('');
   }
+  if (notRead.length) {
+    L.push(`${notRead.length} row${notRead.length === 1 ? '' : 's'} not read, listed under "Not read rows" below: ${[...new Set(notRead.map((r) => r.reason))].join('; ')}. ${notRead.length === 1 ? 'It is' : 'They are'} not counted as clean; the other ${n} row${n === 1 ? ' was' : 's were'} checked as normal.`);
+    L.push('');
+  }
   if (construction && construction.warn) {
     L.push(`Warning: this looks like a construction diff; pass \`--reverse-patch\`. In ${construction.n} of ${construction.of} patches the added lines are mostly blank or stubs (\`pass\`, \`...\`, \`raise NotImplementedError\`) and the removed lines are full bodies, so this run checked the stubs left behind, not the solution.`);
     L.push('');
@@ -59,11 +63,11 @@ export function summary(rows, { input, rerun = null, judged, model, repos, flags
     ? `**${flagged} of ${n} tasks flagged${pct(flagged)}: Tier A or B read by \`${model}\`, or Tier C by rule.**`
     : `**${tiers.C} of ${n} tasks${pct(tiers.C)}: gold-patch lines in the ${where} (Tier C). Tier A/B not read.**`);
   L.push('');
-  // BEN-848: a rules-only 0 is the weak half of the method, so it says so and gives the command that reads the rest.
+  // A rules-only 0 is the weak half of the method, so it says so and gives the command that reads the rest.
   if (!judged && tiers.C === 0 && n) {
     L.push(`0 here is not "clean". Without \`--judge\` this run finds the patch-line kind only; on SWE-bench Verified that was ${VERIFIED_SPLIT.patchLine} of the ${VERIFIED_SPLIT.total} published flags. Add \`--judge\` (your API key or a local endpoint) for the quoted-sentence kind (Tier A/B):`);
     L.push('');
-    // BEN-877: in GitHub Actions the reader is on their laptop in their own repository, which has no bin/leaklens.mjs
+    // In GitHub Actions the reader is on their laptop in their own repository, which has no bin/leaklens.mjs
     // and no runner path, so the command clones the engine at the action's tag and uses the tasks path as given.
     const args = ci ? `${sh(ci.tasks)} --out out` : rerun ? `${sh(rerun.file)} --out ${sh(rerun.out)}` : `${sh(input)} --out out`;
     const bin = ci ? 'leaklens/bin/leaklens.mjs' : 'bin/leaklens.mjs';
@@ -114,6 +118,12 @@ export function summary(rows, { input, rerun = null, judged, model, repos, flags
     L.push('## Rejected rows');
     L.push('');
     for (const r of rejected) L.push(`- ${rejectedLine(r)}`);
+    L.push('');
+  }
+  if (notRead.length) {
+    L.push('## Not read rows');
+    L.push('');
+    for (const r of notRead) L.push(`- ${r.where}${r.instance_id ? ` (${r.instance_id})` : ''}: not read, ${r.reason}`);
     L.push('');
   }
   L.push(WORDING);

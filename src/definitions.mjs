@@ -3,7 +3,7 @@
 
 export const METHODOLOGY_VERSION = 'm1.1';
 
-// The procedure a run actually used (BEN-349 item 4). 'm1.1' is the published one, the same as the Leaklens tables and the
+// The procedure a run actually used. 'm1.1' is the published one, the same as the Leaklens tables and the
 // hosted audit: check 1 at reasoning effort low, check 2 at medium, a third check at medium on splits Tier C does not settle.
 export function procedureOf({ judged, tiebreak = true, effort = true }) {
   if (!judged) return 'rules';
@@ -56,7 +56,7 @@ export const TIERS = [
   },
 ];
 
-// One tier per task (BEN-366): the order in which the tiers are given, said once for the site and DEFINITIONS.md.
+// One tier per task: the order in which the tiers are given, said once for the site and DEFINITIONS.md.
 export const PRECEDENCE = 'Each task is counted under one tier, in the order A, then C, then B. A task whose text repeats added lines of the gold patch (the Tier C rule) and also states the fix is counted as Tier A, so a table\u2019s Tier C count is the tasks that are Tier C only. A run without `--judge` reads no Tier A, so it reports every task the rule matches as Tier C.';
 
 // How a task reads in a report. Exactly one state per task.
@@ -68,7 +68,7 @@ export const STATES = [
   { id: 'rule_clear', meaning: 'Checked by the deterministic rules only (no --judge): no Tier C match and no fix-PR link. The text was not read by a model.' },
 ];
 
-// BEN-848 (R BEN-841 item 1): on SWE-bench Verified (m1.1, 2026-11-08) the published flags by kind. A rules-only run finds only
+// On SWE-bench Verified (m1.1, 2026-11-08) the published flags by kind. A rules-only run finds only
 // the patch-line kind (Tier C); site-build.mjs stops the build when these differ from the public CSV.
 export const VERIFIED_SPLIT = { patchLine: 18, total: 149 };
 

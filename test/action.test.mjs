@@ -72,7 +72,7 @@ test('action.yml passes inputs through env, never inside the shell line', () => 
   assert.match(y, /scripts\/gh-action\.mjs" gate/);
 });
 
-// QA BEN-863 findings. `todo` keeps the suite green until the Builder fixes them; remove `todo` with the fix.
+// QA findings. `todo` keeps the suite green until the Builder fixes them; remove `todo` with the fix.
 test('every output the script writes is declared in action.yml (a consumer can read steps.x.outputs.summary)', () => {
   const y = fs.readFileSync(path.join(ROOT, 'action.yml'), 'utf8');
   const declared = new Set([...y.slice(y.indexOf('\noutputs:'), y.indexOf('\nruns:')).matchAll(/^ {2}([a-z-]+):\s*$/gm)].map((m) => m[1]));
@@ -104,7 +104,7 @@ test('action.yml has no duplicate key in any mapping (GitHub rejects the whole f
   }
 });
 
-// R BEN-861 pass 1 item 2: the --judge command in a CI summary must paste on the user's laptop, in their own repository.
+// The --judge command in a CI summary must paste on the user's laptop, in their own repository.
 test('a 0-flag CI summary gives a clone-and-run command with the tasks path as given, never the runner path or bin/', () => {
   const dir = tmp();
   const clean = fs.readFileSync(FIXTURE, 'utf8').split('\n').filter(Boolean).filter((l) => JSON.parse(l).instance_id === 'astropy__astropy-13236');

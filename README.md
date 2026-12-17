@@ -1,5 +1,7 @@
 # Leaklens
 
+Product page, per-benchmark tables and method: [grain64.com/leaklens](https://grain64.com/leaklens/).
+
 Check your own coding benchmark for leaked fixes before you release it. Leaklens reads each task of a SWE-bench-style benchmark and flags the ones whose own text hands over the fix: lines the gold patch adds, repeated in the issue or its comments. It runs on your machine: Node 18.17 or later, no dependencies, no network, no model, no account.
 
 ## Check your own benchmark
@@ -238,4 +240,4 @@ The hosted site's code, its database, the API and accounts stay closed. The per-
 
 ## Licence
 
-MIT, for the code. The 10 fixture tasks (`fixtures/`) are copied from SWE-bench Verified: issue text from GitHub, and patches from astropy (BSD-3-Clause), django (BSD-3-Clause) and requests (Apache-2.0), which stay under their own licences. The SWE-bench Verified dataset card states no licence of its own.
+MIT, for the code. The 10 fixture tasks (`fixtures/`) are copied from SWE-bench Verified: issue text from GitHub, and patches from astropy (BSD-3-Clause), django (BSD-3-Clause) and requests (Apache-2.0), which stay under their own licences. The SWE-bench Verified dataset card states no licence of its own. One edit to the issue text: in the traceback lines of two tasks, a contributor's local `/Users/` directory is written `/home/`; nothing else in the fixture differs from the dataset.

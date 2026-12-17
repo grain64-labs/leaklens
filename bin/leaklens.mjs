@@ -103,7 +103,7 @@ async function main() {
   const tiebreak = !o['no-tiebreak'], effort = !o['no-reasoning-effort'];
   const procedure = procedureOf({ judged: !!o.judge, tiebreak, effort });
   if (o.repos && !fs.existsSync(o.repos)) throw new InputError(`--repos ${o.repos}: no such directory`);
-  const { tasks, rejected } = readTasks(file, { strict: !!o.strict, reversePatch: !!o['reverse-patch'] });
+  const { tasks, rejected, notRead } = readTasks(file, { strict: !!o.strict, reversePatch: !!o['reverse-patch'] });
   const construction = o['reverse-patch'] ? null : constructionCount(tasks);
   const outDir = o.out || 'leaklens-out';
   if (fs.existsSync(outDir) && !fs.statSync(outDir).isDirectory()) throw new InputError(`--out ${outDir}: is a file, not a directory`);
@@ -157,7 +157,7 @@ async function main() {
   fs.writeFileSync(path.join(outDir, 'results.jsonl'), toJsonl(rows));
   let flags = null;
   try { flags = JSON.parse(fs.readFileSync(o.flags || new URL('../data/headline-flags.json', import.meta.url), 'utf8')); } catch (e) { if (o.flags) throw new InputError(`cannot read the flag file ${o.flags}: ${e.code || e.message}`); }
-  const md = summary(rows, { input: path.basename(file), rerun: { file, out: outDir }, judged: !!client, model, repos: !!o.repos, flags, procedure, rejected, construction, reversed: !!o['reverse-patch'], ci: process.env.LEAKLENS_CI_TASKS ? { tasks: process.env.LEAKLENS_CI_TASKS, ref: process.env.LEAKLENS_CI_REF || null } : null });
+  const md = summary(rows, { input: path.basename(file), rerun: { file, out: outDir }, judged: !!client, model, repos: !!o.repos, flags, procedure, rejected, notRead, construction, reversed: !!o['reverse-patch'], ci: process.env.LEAKLENS_CI_TASKS ? { tasks: process.env.LEAKLENS_CI_TASKS, ref: process.env.LEAKLENS_CI_REF || null } : null });
   fs.writeFileSync(path.join(outDir, 'summary.md'), md);
   if (!o.quiet) {
     process.stdout.write(md);

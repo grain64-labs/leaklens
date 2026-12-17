@@ -1,5 +1,13 @@
 // The task-file conventions shared by the CLI and the hosted audit. No node imports: the Worker imports this file.
 
+// The longest text field (issue, discussion, gold patch) either reader takes. A row over it is listed as "not read" with
+// the field and the reason, and the rest of the file is checked. The hosted parser (api/src/parse.ts) and the CLI use these two.
+export const MAX_TEXT = 200_000;
+export const NOT_READ_FIELDS = { problem_statement: 'issue text', patch: 'gold patch', hints_text: 'discussion text' };
+export function notReadReason(field) {
+  return `${NOT_READ_FIELDS[field] || field} over ${MAX_TEXT.toLocaleString('en-US')} characters`;
+}
+
 // Column names other tools use, mapped to ours. An alias is used only when the real column is absent.
 export const ALIASES = { fix_commit_date: 'merged_at', gold_patch: 'patch' };
 

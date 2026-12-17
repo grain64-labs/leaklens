@@ -28,7 +28,7 @@ function run() {
   if (!FAIL_ON.includes(failOn)) { error(`fail-on must be one of: ${FAIL_ON.join(', ')} (got "${failOn}")`); return 2; }
   if (!tasks) { error('the tasks input is empty: give the path of your benchmark file (JSONL, one task per line)'); return 2; }
   if (!fs.existsSync(tasks)) { error(`tasks: ${tasks} not found (paths are relative to the repository root after actions/checkout)`); return 2; }
-  // BEN-877: the summary's --judge command is for the user's laptop: the tasks path as given (relative to the repo root,
+  // The summary's --judge command is for the user's laptop: the tasks path as given (relative to the repo root,
   // never the runner's absolute path) and the engine cloned at the action's own tag.
   const rel = path.isAbsolute(tasks) ? path.relative(process.cwd(), tasks) : tasks;
   const ciTasks = rel && !rel.startsWith('..') && !path.isAbsolute(rel) ? rel : path.basename(tasks);

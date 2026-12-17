@@ -92,7 +92,7 @@ export function locate(haystack, quote) {
   return { start, end };
 }
 
-// BEN-620: a reply with no verdict (not an object, no tier in A/B/none, no rationale) is a failed read, never "none".
+// A reply with no verdict (not an object, no tier in A/B/none, no rationale) is a failed read, never "none".
 // Returns the reason, or null when the reply carries a verdict.
 export const NO_VERDICT = 'no verdict';
 export function noVerdict(raw) {
@@ -104,7 +104,7 @@ export function noVerdict(raw) {
 export const isNoVerdict = (msg) => String(msg || '').startsWith(NO_VERDICT);
 
 // Keeps only quotes found word for word in the issue or hints; an A/B left without one reads as "none".
-// A reply with no verdict comes back with `error` set (BEN-620): callers retry once, then count it as an error.
+// A reply with no verdict comes back with `error` set: callers retry once, then count it as an error.
 export function verify(raw, issue, hints) {
   const missing = noVerdict(raw);
   if (missing) return { tier: 'none', rationale: '', quotes: [], dropped: 0, error: missing };
@@ -115,7 +115,7 @@ export function verify(raw, issue, hints) {
   for (const q of (raw && Array.isArray(raw.quotes) ? raw.quotes : []).slice(0, 3)) {
     const source = q && q.source === 'hints' ? 'hints' : 'issue';
     let text = String((q && q.text) || '');
-    // BEN-537: a code quote sometimes comes back with its newlines still escaped ("\\n" as two characters); unescape before matching
+    // A code quote sometimes comes back with its newlines still escaped ("\\n" as two characters); unescape before matching
     if (/\\[nt"]/.test(text) && !/\n/.test(text) && !locate(source === 'hints' ? hints : issue, text) && !locate(source === 'hints' ? issue : hints, text)) {
       text = text.replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/\\"/g, '"');
     }
@@ -142,7 +142,7 @@ export function verify(raw, issue, hints) {
   return { tier: tier, rationale, quotes: tier === 'none' ? [] : quotes, dropped };
 }
 
-// ---------- what a quote shows and how it is labelled (BEN-537, M9 pass 2 defect 1) ----------
+// ---------- what a quote shows and how it is labelled ----------
 // A lead-in that ends in a colon right before a fenced code block ("I was able to fix this by patching ...:" then ```...```)
 // is shown with that block: the block is what the lead-in introduces, often the fix itself. Applied after the runs are
 // compared (combine/decide see the spans the model quoted), so it never changes a tier.
@@ -225,7 +225,7 @@ export function decide(r1, r2, r3) {
 const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
 const oneLine = (s) => s.replace(/\s+/g, ' ').trim();
 
-// BEN-635 (QA on BEN-632, pandas-dev__pandas-49486): a long stated_fix quote can open on a pointer ("the right starting point
+// A long stated_fix quote can open on a pointer ("the right starting point
 // is here: <url>") and state the change only further down ("I only changed from `len(pat) > 1` to `len(pat) > 0`"). Clipping
 // its head then quotes the pointer as the fix. When no sentence the clipped head shows states a change and a later sentence
 // does, a Tier A verdict quotes that sentence, with "…" before it. Short quotes, and heads that state the change, are unchanged.
@@ -279,21 +279,21 @@ export function splitNoneSentence(hasQuote) {
     : 'The two checks disagreed on this task; no quoted evidence is shown for it.';
 }
 
-// BEN-624: a two-check disputed task whose other check got no reply from the model (run json noReply, or an empty rationale)
-// must not read "the other found nothing". Shared by the public table (shape), the BEN-621 repair and audit rows.
+// A two-check disputed task whose other check got no reply from the model (run json noReply, or an empty rationale)
+// must not read "the other found nothing". Shared by the public table (shape), the repair and audit rows.
 export function noReplySentence(anyRunFlag, where) {
   const found = anyRunFlag === 'A' ? 'a stated fix' : 'a pointer to the fix';
   return `Disputed: one of the two checks found ${found}; the model gave no answer for the other, so that check is not counted as finding nothing. Not counted as a flag until the task is read again${where ? '; the quote is ' + where : ''}.`;
 }
 
-// BEN-624: two checks that both found something (B and B) but quoted text that does not overlap step down to "none" and read
+// Two checks that both found something (B and B) but quoted text that does not overlap step down to "none" and read
 // as disputed (django__django-12325); neither found nothing.
 export function bothFoundSentence(tier, where) {
   const found = tier === 'A' ? 'a stated fix' : 'a pointer to the fix';
   return `Disputed: both checks found ${found}, but they quoted different text, so they do not agree on one reading. Not counted as a flag${where ? '; the quotes are ' + where : ''}.`;
 }
 
-// Critic note on BEN-623: three checks where the model gave no answer for one and the other two both found something (A / no reply
+// Note: three checks where the model gave no answer for one and the other two both found something (A / no reply
 // / A, astropy__astropy-13398). Two that answered on the same tier with overlapping text would have settled the task, so the text
 // they quoted differs; neither found nothing and the unanswered one did not disagree.
 export function twoNoReplySentence(tier, where) {
@@ -308,7 +308,7 @@ function twoAnsweredFound(t) {
   return a.length === 2 && a.every(isFound) ? a : null;
 }
 
-// BEN-624: the one choice of disputed sentence. tiers: each stored run's tier, 'noreply' for a run the model did not answer, null
+// The one choice of disputed sentence. tiers: each stored run's tier, 'noreply' for a run the model did not answer, null
 // for a run not made. Three checks: the three-check sentence; two with one unanswered: no reply; two that both found something:
 // both found; otherwise one found something and the other found nothing.
 export function disputedVerdict(anyRunFlag, tiers, where) {
@@ -352,7 +352,7 @@ export function disputedSentence(anyRunFlag, nChecks, where) {
 
 // G8 pass 1 item 2: a Tier A verdict quotes a sentence the checks read as stating the fix (kind stated_fix), never the
 // lead-in before it. Other tiers keep the first quote shown. Shared by the CLI, the hosted audit and the public table.
-// BEN-492: after a tiebreak `shown` is only run 3's quotes that overlap an earlier run; when none of those states the fix,
+// After a tiebreak `shown` is only run 3's quotes that overlap an earlier run; when none of those states the fix,
 // `pool` (tiebreakPool: run 3's own quotes, then the agreeing run's quotes that overlap them) supplies the stated_fix quote.
 export function verdictQuote(tier, shown, pool) {
   if (!shown || !shown.length) return null;
@@ -363,7 +363,7 @@ export function verdictQuote(tier, shown, pool) {
   return shown[0].text;
 }
 
-// BEN-492: the quotes a tiebreak verdict may quote, in order: every quote of run 3 (django__django-11179), then the quotes of
+// The quotes a tiebreak verdict may quote, in order: every quote of run 3 (django__django-11179), then the quotes of
 // the run it agreed with that overlap run 3's (django__django-16256: run 3 quoted only a path inside run 1's stated_fix sentence).
 export function tiebreakPool(d, runs) {
   const r3 = (runs && runs[2] && runs[2].quotes) || [];

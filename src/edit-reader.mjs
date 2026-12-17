@@ -1,4 +1,4 @@
-// The edit reader (BEN-806, prompt version ben806-edit-v1): one question asked of a task whose statement was rewritten by the
+// The edit reader: one question asked of a task whose statement was rewritten by the
 // benchmark (SWE-bench Pro V2): does the text name the edit the gold patch makes? Tier A asks for the fix itself (code, a diff,
 // "change X to Y"); rewritten statements more often describe a refactor (remove, move, rename, migrate, split), which Tier A
 // reads as B, split or clear. This reader counts that description when it names existing code and what to do with it.

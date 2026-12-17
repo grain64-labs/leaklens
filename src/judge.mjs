@@ -5,11 +5,11 @@ import { verify, combine, decide, labelQuotes, NO_VERDICT } from './rules.mjs';
 
 export class JudgeError extends Error {}
 
-// BEN-620: the answer's token cap. Reasoning tokens count against it; at 1500 a medium-effort check on a long, disputed
+// The answer's token cap. Reasoning tokens count against it; at 1500 a medium-effort check on a long, disputed
 // task could spend the whole cap reasoning and return an empty reply (ok, no text). Only the tokens used are billed.
 export const JUDGE_MAX_TOKENS = 4000;
 
-// BEN-620: one check = one call, its reply verified; a reply with no verdict (not JSON, no tier, no rationale) is asked
+// One check = one call, its reply verified; a reply with no verdict (not JSON, no tier, no rationale) is asked
 // once more, and a second such reply is an error: it never reads as "none".
 export async function readCheck(client, system, user, effort, issue, hints) {
   let last = '';
@@ -99,7 +99,7 @@ export async function judgeTask(client, task, { tiebreak = false } = {}) {
       out.shown = r3.quotes.filter((_, i) => d.shared3.has(i));
     }
   }
-  // BEN-537: after the runs are compared, each quote gets its label from its own run's reading and a lead-in its code block
+  // After the runs are compared, each quote gets its label from its own run's reading and a lead-in its code block
   // (in place, so `shown` keeps pointing at the same quotes)
   const tiers = out.runs.map((r) => r.tier);
   out.runs.forEach((r, i) => labelQuotes(r.quotes.map((q) => ({ ...q, run: i + 1 })), tiers, task.issue, task.hints).forEach((l, k) => {
